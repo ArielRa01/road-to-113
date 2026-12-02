@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Road to 113</title>
+<meta name="theme-color" content="#0E0E10">
+<meta name="description" content="El campamento de Diego: de 41 a 113.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0E0E10; --card:#18181B; --card2:#222226; --line:#2E2E33;
+  --txt:#F4F4F5; --mut:#A1A1AA; --red:#E10600; --red2:#FF3B30; --gold:#F5C518;
+  --ok:#22C55E; --warn:#F59E0B; --bad:#EF4444;
+  --r:16px; --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+.disp{font-family:"Bebas Neue",Impact,"Arial Narrow",sans-serif;letter-spacing:.5px;font-weight:400}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))}
+@media(min-width:900px){.wrap{max-width:980px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.mut{color:var(--mut)} .sm{font-size:13px} .center{text-align:center}
+.row{display:flex;align-items:center;gap:10px} .between{justify-content:space-between}
+h1,h2,h3{margin:0}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px 16px;font-weight:800;font-size:16px;cursor:pointer;background:var(--red);color:#fff;transition:transform .08s,opacity .2s}
+.btn:active{transform:scale(.98)} .btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--txt)}
+.btn.gold{background:var(--gold);color:#111}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--card2);font-size:12px;font-weight:600}
+/* Top bar */
+.top{position:sticky;top:0;z-index:5;background:rgba(14,14,16,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .in{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:24px} .logo b{color:var(--red)}
+/* Bottom nav */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:rgba(24,24,27,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+.nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0 8px;color:var(--mut);text-decoration:none;font-size:12px;font-weight:600}
+.nav a.on{color:var(--txt)} .nav a.on .ic{color:var(--red)} .nav .ic{font-size:20px;line-height:1}
+/* Hero */
+.hero{background:radial-gradient(120% 90% at 0% 0%,#3a0a0a 0%,var(--card) 55%);}
+.big{font-size:84px;line-height:.85}
+.bar{position:relative;height:18px;background:var(--card2);border-radius:999px;overflow:visible;margin:28px 0 26px}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--red),var(--red2));transition:width 1s ease}
+.bar .mk{position:absolute;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;white-space:nowrap}
+.bar .mk:after{content:"";position:absolute;left:50%;top:18px;width:2px;height:26px;background:currentColor;opacity:.6}
+.bar .mk.b{top:auto;bottom:-24px}.bar .mk.b:after{top:auto;bottom:18px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card2);border-radius:12px;padding:12px}
+.stat .n{font-size:38px;line-height:1}
+.belt{display:inline-block;width:42px;height:12px;border-radius:3px;vertical-align:middle;margin-right:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.coach{border-left:4px solid var(--gold)}
+.quote{border-left:4px solid var(--red);font-style:italic}
+/* Round */
+.req{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.req div{background:var(--card2);border-radius:10px;padding:10px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center}
+.req .done{color:var(--ok)} .req .todo{color:var(--mut)}
+.q{padding:14px 0;border-top:1px solid var(--line)} .q:first-child{border-top:0}
+.q .num{display:inline-block;min-width:28px;height:28px;border-radius:8px;background:var(--card2);text-align:center;line-height:28px;font-weight:800;margin-right:8px}
+.q .en{font-size:17px;font-weight:600;margin:4px 0 10px;white-space:pre-wrap}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{border:1.5px solid var(--line);background:var(--card2);border-radius:12px;padding:12px;text-align:left;cursor:pointer;font-size:15px}
+.opt b{color:var(--mut);margin-right:6px} .opt.sel{border-color:var(--red);background:#2a1212} .opt.sel b{color:var(--red2)}
+.inp,textarea{width:100%;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:13px;font-size:17px;outline:none}
+.inp:focus,textarea:focus{border-color:var(--red)} textarea{min-height:84px;resize:vertical;font-size:15px}
+.timer{position:sticky;top:58px;z-index:4;background:var(--red);color:#fff;border-radius:12px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:800}
+.timer.over{background:var(--gold);color:#111}
+.res{text-align:center;padding:22px 16px}
+.res .n{font-size:72px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.chip{background:var(--card2);border-radius:8px;padding:4px 10px;font-weight:800}
+.upl{display:flex;gap:10px;align-items:center}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+/* Progreso */
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.day{border-radius:10px;padding:8px 4px;text-align:center;font-size:11px;font-weight:700;background:var(--card2);border:1.5px solid transparent;cursor:pointer}
+.day .d{font-size:22px;line-height:1.1}
+.st-COMPLETO{background:#0f2b19;border-color:var(--ok)} .st-TARDE{background:#2e230b;border-color:var(--warn)}
+.st-INCOMPLETO{border-color:var(--warn)} .st-NO_ENTREGO{background:#2b1010;border-color:var(--bad)}
+.st-BLOQUEADA{opacity:.45;cursor:default}
+.mbar{height:10px;background:var(--card2);border-radius:999px;overflow:hidden;margin:6px 0 12px}
+.mbar i{display:block;height:100%;background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin-top:10px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+/* Misc */
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:#fff;color:#111;padding:12px 16px;border-radius:12px;font-weight:700;z-index:20;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:up .25s}
+.toast.err{background:var(--bad);color:#fff}
+@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}
+.load{display:flex;justify-content:center;padding:60px 0}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.offline{background:var(--warn);color:#111;text-align:center;font-weight:700;font-size:13px;padding:6px}
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:420px;margin:0 auto}
+.pin{font-size:34px;text-align:center;letter-spacing:12px}
+a.link{color:var(--gold)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="offline" class="offline hide">Sin conexión — tus respuestas se guardan en el celular hasta que vuelva el internet.</div>
+<div id="app"></div>
+<nav id="nav" class="nav hide"><div class="in">
+  <a href="#inicio" data-t="inicio"><span class="ic">🏠</span>Inicio</a>
+  <a href="#round" data-t="round"><span class="ic">🥊</span>Round</a>
+  <a href="#progreso" data-t="progreso"><span class="ic">📈</span>Progreso</a>
+</div></nav>
+
+<script>
+/* =====================================================
+   ROAD TO 113 · App de Diego (PWA) · v2
+   ===================================================== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzzfsDW4kiJvLETi1RjdwWocj458xcJzrAP7OeJLPxVYaY8NfrLTpHYO5Q_QEFve8E_6w/exec';   // ← único dato que debes cambiar
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S = { codigo: localStorage.getItem('r113_codigo') || '', nombre: localStorage.getItem('r113_nombre') || 'Diego', rol: localStorage.getItem('r113_rol') || '' };
+const BELT = { 'Sin cinturón':'#3f3f46', Blanco:'#F5F5F5', Amarillo:'#F5C518', Verde:'#22C55E', Azul:'#2563EB', Negro:'#0a0a0a' };
+const ESTADO_TXT = { COMPLETO:'Round ganado', TARDE:'Entregado tarde', INCOMPLETO:'Incompleto', PENDIENTE:'Pendiente', BLOQUEADA:'Bloqueado', NO_ENTREGO:'No entregado' };
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const DIAS = ['dom','lun','mar','mié','jue','vie','sáb'];
+const fechaBonita = f => { const [y,m,d] = f.split('-').map(Number); const dt = new Date(Date.UTC(y,m-1,d)); return `${DIAS[dt.getUTCDay()]} ${d} ${MESES[m-1]}`; };
+
+async function api(accion, ...args) {
+  if (!navigator.onLine) throw new Error('Sin conexión a internet.');
+  const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+                                   body: JSON.stringify({ accion, codigo: S.codigo, args }) });
+  const j = await r.json();
+  if (!j.ok) { if (/Código incorrecto/.test(j.error)) salir(true); throw new Error(j.error); }
+  return j.data;
+}
+
+function toast(msg, err) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 3000);
+}
+const loading = () => { $('#app').innerHTML = '<div class="top"><div class="in"><div class="logo disp">ROAD TO <b>113</b></div></div></div><div class="load"><div class="spin"></div></div>'; };
+const topbar = extra => `<div class="top"><div class="in"><div class="logo disp">ROAD TO <b>113</b></div>${extra || ''}</div></div>`;
+
+/* ---------- Router ---------- */
+function ruta() {
+  if (!S.codigo) return vistaLogin();
+  $('#nav').classList.remove('hide');
+  const [t, arg] = (location.hash.slice(1) || 'inicio').split('/');
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
+  window.scrollTo(0, 0);
+  if (S.rol === 'COACH' && t === 'inicio') return vistaCoach();
+  ({ inicio: vistaInicio, round: () => vistaRound(arg), progreso: vistaProgreso }[t] || vistaInicio)();
+}
+window.addEventListener('hashchange', ruta);
+
+/* ---------- Login ---------- */
+function vistaLogin() {
+  $('#nav').classList.add('hide');
+  $('#app').innerHTML = `<div class="login">
+    <div class="center"><img src="icons/icon-192.png" width="96" height="96" alt="" style="border-radius:22px"></div>
+    <h1 class="disp center" style="font-size:52px;margin-top:14px">ROAD TO <span style="color:var(--red)">113</span></h1>
+    <p class="center mut">El campamento de Diego.<br>De 41 a 113. Un round a la vez.</p>
+    <input id="pin" class="inp pin" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••" aria-label="Código de acceso">
+    <div style="height:12px"></div>
+    <button class="btn" id="entrar">Entrar al gimnasio</button>
+  </div>`;
+  const go = async () => {
+    const c = $('#pin').value.trim(); if (!c) return;
+    $('#entrar').disabled = true; S.codigo = c;
+    try {
+      const r = await api('login');
+      Object.assign(S, { rol: r.rol, nombre: r.nombre });
+      localStorage.setItem('r113_codigo', c); localStorage.setItem('r113_rol', r.rol); localStorage.setItem('r113_nombre', r.nombre);
+      location.hash = '#inicio'; ruta();
+    } catch (e) { S.codigo = ''; toast(e.message, true); $('#entrar').disabled = false; }
+  };
+  $('#entrar').onclick = go; $('#pin').onkeydown = e => e.key === 'Enter' && go(); $('#pin').focus();
+}
+function salir(silencioso) {
+  ['r113_codigo','r113_rol','r113_nombre'].forEach(k => localStorage.removeItem(k));
+  S.codigo = ''; S.rol = ''; if (!silencioso) toast('Sesión cerrada'); location.hash = ''; ruta();
+}
+
+/* ---------- Inicio ---------- */
+async function vistaInicio() {
+  loading();
+  try {
+    const d = await api('inicio');
+    const actual = d.ultimoSimulacro ?? d.base, pct = v => Math.max(0, Math.min(100, v / 120 * 100));
+    const saludo = (() => { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; })();
+    $('#app').innerHTML = topbar(`<button class="pill" id="out" style="border:0;cursor:pointer">Salir</button>`) + `
+    <div class="wrap"><div class="grid2"><div>
+      <div class="card hero">
+        <div class="mut sm">${saludo}, ${esc(d.nombre)} 🥊</div>
+        <div class="row" style="align-items:flex-end;gap:12px;margin-top:6px">
+          <div class="disp big">${d.diasParaExamen}</div>
+          <div class="disp" style="font-size:26px;line-height:1.05;padding-bottom:6px">días para<br>tu pelea</div>
+        </div>
+        <div class="bar" aria-label="Progreso de aciertos">
+          <div class="fill" style="width:0" data-w="${pct(actual)}"></div>
+          <div class="mk" style="left:${pct(d.base)}%;color:var(--mut)">INICIO ${d.base}</div>
+          <div class="mk" style="left:${pct(d.meta)}%;color:var(--gold)">META ${d.meta}</div>
+          <div class="mk b" style="left:${pct(actual)}%">HOY ${actual}</div>
+        </div>
+        <div class="sm mut center">${d.ultimoSimulacro == null ? 'Tu barra se mueve con cada simulacro.' : `Te faltan <b style="color:var(--txt)">${Math.max(0, d.meta - actual)}</b> aciertos.`}</div>
+      </div>
+      <div class="stats" style="margin-bottom:14px">
+        <div class="stat"><div class="sm mut">Racha</div><div class="disp n">${d.racha} 🔥</div><div class="sm mut">rounds seguidos</div></div>
+        <div class="stat"><div class="sm mut">Cinturón</div><div style="margin:8px 0 6px"><span class="belt" style="background:${BELT[d.cinturon]}"></span></div><div class="sm"><b>${esc(d.cinturon)}</b> · ${d.completos}/${d.totalPlan}</div></div>
+      </div>
+    </div><div>
+      ${d.hayRoundHoy && d.estadoHoy === 'COMPLETO' ? `<a href="#round" class="btn ghost" style="text-decoration:none;text-align:center;margin-bottom:14px;border-color:var(--ok);color:var(--ok)">✅ Round de hoy ganado</a>`
+        : d.hayRoundHoy ? `<a href="#round" class="btn" style="text-decoration:none;text-align:center;margin-bottom:14px">🥊 Entrar al round de hoy</a>`
+        : `<div class="card center"><div class="disp" style="font-size:28px">Gimnasio cerrado hoy</div><div class="mut sm">Descansa. Los campeones también recuperan.</div></div>`}
+      ${d.notaCoach ? `<div class="card coach"><div class="sm" style="color:var(--gold);font-weight:800">ESQUINA DEL COACH</div><div style="margin-top:4px">${esc(d.notaCoach)}</div></div>` : ''}
+      ${d.miFrase ? `<div class="card quote"><div class="sm" style="color:var(--red2);font-weight:800;font-style:normal">MI FRASE</div><div style="margin-top:4px">“${esc(d.miFrase)}”</div><div class="sm mut" style="font-style:normal;margin-top:4px">— Diego</div></div>` : ''}
+      <div id="install" class="card hide"><div class="row between"><div><b>Instala la app</b><div class="sm mut">Tenla como cualquier app en tu celular.</div></div><button class="btn gold" style="width:auto" id="btnInstall">Instalar</button></div></div>
+    </div></div></div>`;
+    requestAnimationFrame(() => { const f = $('.fill'); f.style.width = f.dataset.w + '%'; });
+    $('#out').onclick = () => salir();
+    mostrarInstalar();
+  } catch (e) { errorVista(e); }
+}
+
+/* ---------- Round ---------- */
+const borrador = f => JSON.parse(localStorage.getItem('r113_b_' + f) || '{}');
+const guardarBorrador = (f, o) => localStorage.setItem('r113_b_' + f, JSON.stringify(o));
+
+async function vistaRound(fecha) {
+  loading();
+  try {
+    const r = await api('round', fecha || '');
+    if (r.descanso) return pintar(`<div class="card center" style="padding:40px 16px"><div style="font-size:54px">🛌</div><div class="disp" style="font-size:34px">Gimnasio cerrado</div><p class="mut">${esc(r.mensaje)}</p><a class="btn ghost" href="#progreso" style="text-decoration:none">Ver mi progreso</a></div>`);
+    if (r.bloqueada) return pintar(`<div class="card center" style="padding:40px 16px"><div style="font-size:54px">🔒</div><div class="disp" style="font-size:34px">Round bloqueado</div><p class="mut">${esc(r.tema)}<br>Se libera el ${fechaBonita(r.fecha)} a las 6:00.</p></div>`);
+    const e = r.entrega, req = r.requisitos, b = borrador(r.fecha);
+    const calif = r.reactivos.filter(x => x.tipo !== 'ABIERTA'), abiertas = r.reactivos.filter(x => x.tipo === 'ABIERTA');
+    const chk = (on, ok, txt) => on ? `<div class="${ok ? 'done' : 'todo'}">${ok ? '✅' : '⬜'} ${txt}</div>` : '';
+    const ytq = r.video ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(r.video.replace(/^.*busca:\s*/i, '') + ' ' + (/(Toxqui|Unibetas)/.exec(r.video)?.[1] || '')) : '';
+
+    let html = `
+      <div class="card">
+        <div class="row between"><span class="pill">${esc(r.materia)} · ${fechaBonita(r.fecha)}</span>
+          <span class="pill" style="color:${e.estado === 'COMPLETO' ? 'var(--ok)' : e.estado === 'TARDE' ? 'var(--warn)' : 'var(--mut)'}">${ESTADO_TXT[e.estado] || e.estado}</span></div>
+        <h2 class="disp" style="font-size:34px;margin-top:10px;line-height:1">${esc(r.tema)}</h2>
+        ${r.ventana === 'TARDE' ? `<div class="sm" style="color:var(--warn);margin-top:6px">⏰ Vas tarde: cuenta para aprender, pero no suma a tu racha.</div>` : ''}
+        ${r.instrucciones ? `<p class="mut" style="margin:8px 0 0">${esc(r.instrucciones)}</p>` : ''}
+        ${ytq ? `<a class="btn ghost" style="text-decoration:none;text-align:center;margin-top:12px" href="${ytq}" target="_blank" rel="noopener">▶ Ver video: ${esc(r.video.replace(/^.*busca:\s*/i, ''))}</a>` : ''}
+        ${r.notaCoach ? `<div class="coach card" style="margin:12px 0 0;background:var(--card2)"><div class="sm" style="color:var(--gold);font-weight:800">ESQUINA DEL COACH</div>${esc(r.notaCoach)}</div>` : ''}
+      </div>
+      <div class="card"><div class="sm mut" style="margin-bottom:8px;font-weight:700">PARA GANAR ESTE ROUND</div><div class="req">
+        ${chk(req.calificables, e.yaRespondio, 'Respuestas')}${chk(req.abiertas, !e.falta.includes('mis 3 reglas'), 'Mis 3 reglas')}
+        ${chk(req.foto, e.tieneFoto, 'Foto libreta')}${chk(req.audio, e.tieneAudio, 'Audio')}${chk(req.bitacora, e.bitacora, 'Bitácora')}
+      </div></div>`;
+
+    // Reactivos calificables
+    if (calif.length) {
+      if (e.yaRespondio) {
+        html += `<div class="card res"><div class="mut sm">RESULTADO</div><div class="disp n">${e.aciertos}<span class="mut" style="font-size:36px">/${e.total}</span></div>
+          <div class="sm mut">Si fallaste alguno, encuentra el error y anótalo en tu Cuaderno de Errores.</div></div>`;
+      } else {
+        html += `<div class="card" id="qs">
+          ${r.tiempoLimiteMin ? `<div id="timerBox"><button class="btn ghost" id="startT">⏱ Iniciar cronómetro de ${r.tiempoLimiteMin} min (modo sparring)</button></div>` : ''}
+          <div class="sm mut" style="margin:10px 0 4px">Resuelve en tu libreta, con el protocolo: <b>subraya · encierra · revisa · resuelve · comprueba</b>.</div>
+          ${calif.map(q => `<div class="q" data-id="${q.id}"><div><span class="num">${q.orden}</span><span class="sm mut">${esc(q.tema)}</span></div>
+            <div class="en">${esc(q.enunciado)}</div>
+            ${q.tipo === 'OM' ? `<div class="opts">${['a','b','c','d'].map(l => `<button class="opt ${b[q.id] === l ? 'sel' : ''}" data-l="${l}"><b>${l})</b>${esc(q.opciones[l])}</button>`).join('')}</div>`
+              : `<input class="inp" inputmode="text" autocomplete="off" placeholder="Tu resultado (ej. 24, 5/4, -3)" value="${esc(b[q.id] || '')}">`}
+          </div>`).join('')}
+          <div style="height:10px"></div>
+          <button class="btn" id="enviar">Entregar respuestas</button>
+          <div class="sm mut center" style="margin-top:8px">Solo hay una oportunidad, igual que en el examen.</div>
+        </div>`;
+      }
+    }
+
+    // Abiertas (Mis 3 reglas)
+    if (abiertas.length) {
+      const hecho = !e.falta.includes('mis 3 reglas');
+      html += `<div class="card"><h3 class="disp" style="font-size:26px">Mis 3 reglas</h3><div class="sm mut" style="margin-bottom:8px">Con tus propias palabras. Si no lo puedes explicar, todavía no lo entendiste.</div>
+        ${hecho ? '<div class="done" style="color:var(--ok);font-weight:700">✅ Entregadas</div>' :
+        abiertas.map(q => `<label class="sm" style="font-weight:700;display:block;margin:10px 0 6px">${q.orden}. ${esc(q.enunciado)}</label><textarea data-ab="${q.id}">${esc(b[q.id] || '')}</textarea>`).join('') +
+        '<div style="height:10px"></div><button class="btn" id="enviarAb">Entregar mis reglas</button>'}</div>`;
+    }
+
+    // Foto
+    if (req.foto) html += `<div class="card"><h3 class="disp" style="font-size:26px">📸 Foto de tu libreta</h3>
+      <div class="sm mut" style="margin-bottom:10px">Que se vea todo tu procedimiento. Puedes subir más de una.</div>
+      <label class="btn ${e.tieneFoto ? 'ghost' : ''}" style="text-align:center">${e.tieneFoto ? '➕ Agregar otra foto' : 'Tomar foto'}<input type="file" accept="image/*" capture="environment" id="foto" class="hide"></label>
+      <div class="thumbs" id="thumbs"></div></div>`;
+
+    // Audio
+    if (req.audio) html += `<div class="card"><h3 class="disp" style="font-size:26px">🎙️ Audio de lectura</h3>
+      <div class="sm mut" style="margin-bottom:10px">Graba con la grabadora de tu celular (o una nota de voz) de <b>${r.minAudio || 3} a 5 minutos</b>: qué leíste o viste, qué entendiste y qué vas a hacer distinto. Luego súbelo aquí.</div>
+      ${e.tieneAudio ? '<div style="color:var(--ok);font-weight:700;margin-bottom:10px">✅ Audio entregado</div>' : ''}
+      <label class="btn ${e.tieneAudio ? 'ghost' : ''}" style="text-align:center">${e.tieneAudio ? 'Reemplazar audio' : 'Subir audio'}<input type="file" accept="audio/*,.m4a,.mp3,.ogg,.opus,.aac,.wav,.amr" id="audio" class="hide"></label>
+      <div class="sm mut" id="audioInfo" style="margin-top:8px"></div></div>`;
+
+    // Bitácora
+    if (req.bitacora) html += `<div class="card"><h3 class="disp" style="font-size:26px">📓 Bitácora de lectura</h3>
+      ${e.bitacora ? '<div style="color:var(--ok);font-weight:700">✅ Bitácora entregada</div>' : `
+      <label class="sm" style="font-weight:700;display:block;margin:8px 0 6px">1. Idea central (qué dice el autor)</label><textarea id="b1">${esc(b.b1 || '')}</textarea>
+      <label class="sm" style="font-weight:700;display:block;margin:10px 0 6px">2. Golpe de realidad (qué te incomodó)</label><textarea id="b2">${esc(b.b2 || '')}</textarea>
+      <label class="sm" style="font-weight:700;display:block;margin:10px 0 6px">3. Acción concreta para mañana</label><textarea id="b3">${esc(b.b3 || '')}</textarea>
+      <div style="height:10px"></div><button class="btn" id="enviarBit">Guardar bitácora</button>`}</div>`;
+
+    pintar(html);
+    conectarRound(r, b);
+  } catch (err) { errorVista(err); }
+}
+
+function pintar(inner) {
+  $('#app').innerHTML = topbar(`<a class="pill" href="#progreso" style="text-decoration:none;color:var(--txt)">📅 Otros días</a>`) + `<div class="wrap">${inner}</div>`;
+}
+
+function conectarRound(r, b) {
+  const f = r.fecha, save = () => guardarBorrador(f, b);
+  // Opción múltiple
+  document.querySelectorAll('.q').forEach(q => {
+    q.querySelectorAll('.opt').forEach(o => o.onclick = () => {
+      q.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); o.classList.add('sel');
+      b[q.dataset.id] = o.dataset.l; save();
+    });
+    const i = q.querySelector('input'); if (i) i.oninput = () => { b[q.dataset.id] = i.value; save(); };
+  });
+  document.querySelectorAll('[data-ab]').forEach(t => t.oninput = () => { b[t.dataset.ab] = t.value; save(); });
+  ['b1','b2','b3'].forEach(k => { const t = $('#' + k); if (t) t.oninput = () => { b[k] = t.value; save(); }; });
+
+  // Cronómetro
+  const st = $('#startT');
+  if (st) st.onclick = () => {
+    let s = +r.tiempoLimiteMin * 60; const box = $('#timerBox');
+    box.innerHTML = '<div class="timer"><span>⏱ SPARRING</span><span id="tt"></span></div>';
+    const tick = () => { const tt = $('#tt'); if (!tt) return clearInterval(iv);
+      const m = Math.floor(Math.abs(s) / 60), ss = String(Math.abs(s) % 60).padStart(2, '0');
+      tt.textContent = (s < 0 ? '+' : '') + m + ':' + ss;
+      if (s === 0) { $('.timer').classList.add('over'); navigator.vibrate?.([300, 100, 300]); toast('¡Tiempo! En el examen aquí se acaba la pelea.'); }
+      s--; };
+    tick(); const iv = setInterval(tick, 1000);
+  };
+
+  // Entregar respuestas
+  const env = $('#enviar');
+  if (env) env.onclick = async () => {
+    const calif = r.reactivos.filter(x => x.tipo !== 'ABIERTA');
+    const vacias = calif.filter(q => !String(b[q.id] ?? '').trim()).map(q => q.orden);
+    const msg = vacias.length ? `Te faltan las preguntas ${vacias.join(', ')}. ¿Entregar así? Solo hay una oportunidad.` : '¿Entregar? Solo hay una oportunidad, como en el examen.';
+    if (!confirm(msg)) return;
+    env.disabled = true; env.textContent = 'Calificando…';
+    try {
+      const res = await api('responder', f, b);
+      $('#qs').outerHTML = `<div class="card res"><div class="mut sm">RESULTADO</div><div class="disp n">${res.aciertos}<span class="mut" style="font-size:36px">/${res.total}</span></div>
+        ${res.fallados.length ? `<div class="sm" style="margin-top:6px">Revisa estas y anótalas en tu Cuaderno de Errores:</div><div class="chips">${res.fallados.map(n => `<span class="chip">${n}</span>`).join('')}</div>`
+          : '<div style="margin-top:6px;font-weight:800;color:var(--ok)">¡Round perfecto! 🥊</div>'}
+        <div class="sm mut" style="margin-top:10px">${res.falta.length ? 'Para ganar el round te falta: ' + res.falta.join(', ') : ESTADO_TXT[res.estado]}</div></div>`;
+      navigator.vibrate?.(80);
+    } catch (e) { toast(e.message, true); env.disabled = false; env.textContent = 'Entregar respuestas'; }
+  };
+
+  // Abiertas
+  const ab = $('#enviarAb');
+  if (ab) ab.onclick = () => enviarYRecargar(ab, () => api('abiertas', f, b), 'Reglas entregadas', f);
+
+  // Bitácora
+  const bt = $('#enviarBit');
+  if (bt) bt.onclick = () => enviarYRecargar(bt, () => api('bitacora', f, b.b1 || '', b.b2 || '', b.b3 || ''), 'Bitácora guardada', f);
+
+  // Foto
+  const fo = $('#foto');
+  if (fo) fo.onchange = async () => {
+    const file = fo.files[0]; if (!file) return;
+    const lbl = fo.parentElement; lbl.firstChild.textContent = 'Subiendo foto…';
+    try {
+      const b64 = await comprimirImagen(file);
+      const res = await api('subir', f, 'FOTO', b64, 'image/jpeg', 'libreta.jpg');
+      const img = document.createElement('img'); img.src = 'data:image/jpeg;base64,' + b64; $('#thumbs').appendChild(img);
+      toast(res.falta.length ? '📸 Foto guardada. Te falta: ' + res.falta.join(', ') : '📸 ¡Foto guardada! Round completo.');
+      lbl.firstChild.textContent = '➕ Agregar otra foto'; lbl.classList.add('ghost');
+    } catch (e) { toast(e.message, true); lbl.firstChild.textContent = 'Tomar foto'; }
+    fo.value = '';
+  };
+
+  // Audio
+  const au = $('#audio');
+  if (au) au.onchange = async () => {
+    const file = au.files[0]; if (!file) return;
+    const info = $('#audioInfo'), lbl = au.parentElement, min = +(r.minAudio || 3);
+    if (file.size > 20 * 1024 * 1024) { toast('El audio pesa más de 20 MB. Grábalo más corto o en calidad normal.', true); return; }
+    const dur = await duracion(file);
+    if (isFinite(dur) && dur > 0 && dur < min * 60 - 10) { toast(`Tu audio dura ${fmt(dur)}. El mínimo es ${min}:00.`, true); au.value = ''; return; }
+    info.textContent = `${file.name} · ${(file.size / 1048576).toFixed(1)} MB${isFinite(dur) && dur > 0 ? ' · ' + fmt(dur) : ''} — subiendo…`;
+    lbl.firstChild.textContent = 'Subiendo audio…';
+    try {
+      const b64 = await aBase64(file);
+      const mime = file.type || ({ m4a:'audio/mp4', mp3:'audio/mpeg', ogg:'audio/ogg', opus:'audio/ogg', aac:'audio/aac', wav:'audio/wav', amr:'audio/amr' }[file.name.split('.').pop().toLowerCase()] || 'audio/mpeg');
+      const res = await api('subir', f, 'AUDIO', b64, mime, file.name);
+      info.innerHTML = '<span style="color:var(--ok);font-weight:700">✅ Audio entregado</span>';
+      toast(res.falta.length ? '🎙️ Audio guardado. Te falta: ' + res.falta.join(', ') : '🎙️ ¡Audio guardado! Round completo.');
+      lbl.firstChild.textContent = 'Reemplazar audio'; lbl.classList.add('ghost');
+    } catch (e) { toast(e.message, true); info.textContent = ''; lbl.firstChild.textContent = 'Subir audio'; }
+    au.value = '';
+  };
+}
+
+async function enviarYRecargar(btn, fn, ok, f) {
+  btn.disabled = true; const t = btn.textContent; btn.textContent = 'Guardando…';
+  try { const res = await fn(); toast(res.falta && res.falta.length ? ok + '. Te falta: ' + res.falta.join(', ') : ok + ' ✅'); vistaRound(f); }
+  catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = t; }
+}
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const aBase64 = file => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(file); });
+const duracion = file => new Promise(ok => { const a = document.createElement('audio'); a.preload = 'metadata';
+  a.onloadedmetadata = () => { ok(a.duration); URL.revokeObjectURL(a.src); }; a.onerror = () => ok(NaN); a.src = URL.createObjectURL(file); setTimeout(() => ok(NaN), 4000); });
+function comprimirImagen(file, max = 1600, q = 0.8) {
+  return new Promise((ok, ko) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', q).split(',')[1]); };
+    img.onerror = () => ko(new Error('No se pudo leer la foto.')); img.src = url;
+  });
+}
+
+/* ---------- Progreso ---------- */
+async function vistaProgreso() {
+  loading();
+  try {
+    const p = await api('progreso');
+    const sims = p.simulacros;
+    const svg = sims.length ? (() => {
+      const W = 320, H = 140, x = i => sims.length === 1 ? W / 2 : 20 + i * (W - 40) / (sims.length - 1), y = v => H - 10 - v / 120 * (H - 20);
+      return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Simulacros">
+        <line x1="0" x2="${W}" y1="${y(p.meta)}" y2="${y(p.meta)}" stroke="#F5C518" stroke-dasharray="4 4"/><text x="4" y="${y(p.meta) - 4}" fill="#F5C518" font-size="10">META ${p.meta}</text>
+        <line x1="0" x2="${W}" y1="${y(p.base)}" y2="${y(p.base)}" stroke="#71717a" stroke-dasharray="4 4"/><text x="4" y="${y(p.base) - 4}" fill="#a1a1aa" font-size="10">INICIO ${p.base}</text>
+        <polyline fill="none" stroke="#E10600" stroke-width="3" points="${sims.map((s, i) => x(i) + ',' + y(s.valor)).join(' ')}"/>
+        ${sims.map((s, i) => `<circle cx="${x(i)}" cy="${y(s.valor)}" r="4" fill="#fff"/><text x="${x(i)}" y="${y(s.valor) - 8}" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">${s.valor}</text>`).join('')}
+      </svg>`; })() : '<div class="mut sm">Tu primera medición llega el 4 de enero (revancha) y el 8 (simulacro).</div>';
+    const ganados = p.dias.filter(d => d.estado === 'COMPLETO').length;
+    $('#app').innerHTML = topbar(`<span class="pill">${ganados}/${p.dias.length} ganados</span>`) + `<div class="wrap"><div class="grid2"><div>
+      <div class="card"><h3 class="disp" style="font-size:26px">Mi campamento</h3><div class="sm mut" style="margin-bottom:10px">Toca un día para abrirlo.</div>
+        <div class="days">${p.dias.map(d => { const [, m, dd] = d.fecha.split('-');
+          return `<div class="day st-${d.estado}" data-f="${d.fecha}" data-e="${d.estado}" title="${esc(d.tema)}"><div class="d disp">${+dd}</div>${MESES[+m - 1]}<div class="mut" style="font-size:10px">${d.estado === 'BLOQUEADA' ? '🔒' : d.aciertos != null ? d.aciertos + '/' + d.total : esc(d.materia.slice(0, 4))}</div></div>`; }).join('')}</div>
+        <div class="legend"><span style="--c:var(--ok)">Ganado</span><span style="--c:var(--warn)">Tarde / incompleto</span><span style="--c:var(--bad)">No entregado</span><span style="--c:#3f3f46">Pendiente</span></div>
+      </div></div><div>
+      <div class="card"><h3 class="disp" style="font-size:26px">Mi camino a 113</h3>${svg}</div>
+      <div class="card"><h3 class="disp" style="font-size:26px">Aciertos por materia</h3>
+        ${p.porMateria.length ? p.porMateria.map(m => { const pc = Math.round(m.aciertos / m.total * 100);
+          return `<div class="row between sm"><b>${esc(m.nombre)}</b><span>${m.aciertos}/${m.total} · ${pc}%</span></div><div class="mbar"><i style="width:${pc}%"></i></div>`; }).join('') : '<div class="mut sm">Aún no hay respuestas.</div>'}
+        ${p.temasDebiles.length ? `<div class="sm" style="margin-top:6px;font-weight:800;color:var(--gold)">A REFORZAR</div>${p.temasDebiles.map(t => `<div class="sm">• ${esc(t.nombre)} (${t.aciertos}/${t.total})</div>`).join('')}` : ''}
+      </div></div></div></div>`;
+    document.querySelectorAll('.day').forEach(el => el.onclick = () => {
+      if (el.dataset.e === 'BLOQUEADA') return toast('Ese round todavía no se libera 🔒');
+      location.hash = '#round/' + el.dataset.f;
+    });
+  } catch (e) { errorVista(e); }
+}
+
+/* ---------- Coach (el panel completo llega en la Fase 3) ---------- */
+function vistaCoach() {
+  $('#app').innerHTML = topbar(`<button class="pill" id="out" style="border:0;cursor:pointer">Salir</button>`) + `<div class="wrap">
+    <div class="card"><div class="disp" style="font-size:32px">Hola, Coach 👊</div><p class="mut">Tu panel completo llega en la Fase 3. Mientras, puedes ver el progreso y los rounds de Diego.</p>
+    <a class="btn" href="#progreso" style="text-decoration:none;text-align:center">Ver progreso de Diego</a></div></div>`;
+  $('#out').onclick = () => salir();
+}
+
+function errorVista(e) {
+  pintar(`<div class="card center" style="padding:30px 16px"><div style="font-size:44px">⚠️</div><p>${esc(e.message)}</p><button class="btn ghost" onclick="ruta()">Reintentar</button></div>`);
+}
+
+/* ---------- PWA: instalación y offline ---------- */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; mostrarInstalar(); });
+function mostrarInstalar() {
+  const box = $('#install'); if (!box) return;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (standalone) return;
+  if (deferredPrompt) { box.classList.remove('hide'); $('#btnInstall').onclick = async () => { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; box.classList.add('hide'); }; }
+  else if (ios) { box.classList.remove('hide'); box.innerHTML = '<b>Instala la app</b><div class="sm mut">En Safari toca <b>Compartir</b> → <b>Agregar a pantalla de inicio</b>.</div>'; }
+}
+const net = () => $('#offline').classList.toggle('hide', navigator.onLine);
+window.addEventListener('online', net); window.addEventListener('offline', net); net();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+ruta();
+</script>
+</body>
+</html>
