@@ -64,7 +64,7 @@ h1,h2,h3{margin:0}
 .req div{background:var(--card2);border-radius:10px;padding:10px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center}
 .req .done{color:var(--ok)} .req .todo{color:var(--mut)}
 .q{padding:14px 0;border-top:1px solid var(--line)} .q:first-child{border-top:0}
-.q .num{display:inline-block;min-width:28px;height:28px;border-radius:8px;background:var(--card2);text-align:center;line-height:28px;font-weight:800;margin-right:8px}
+.q .num,.rev .num{display:inline-block;min-width:28px;height:28px;border-radius:8px;background:var(--card2);text-align:center;line-height:28px;font-weight:800;margin-right:8px}
 .q .en{font-size:17px;font-weight:600;margin:4px 0 10px;white-space:pre-wrap}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opt{border:1.5px solid var(--line);background:var(--card2);border-radius:12px;padding:12px;text-align:left;cursor:pointer;font-size:15px}
@@ -110,6 +110,27 @@ h1,h2,h3{margin:0}
 .pad button:active{background:var(--line);transform:scale(.97)}
 .pad .k-sec{background:transparent;font-size:15px;color:var(--mut)}
 a.link{color:var(--gold)}
+/* v3: pasos, video, grabadora, corrección */
+.steps{display:flex;gap:6px;margin:0 0 12px}
+.stp{flex:1;text-align:center;font-size:11px;font-weight:700;color:var(--mut)}
+.stp .dot{width:30px;height:30px;margin:0 auto 4px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:2px solid var(--line);font-weight:800}
+.stp.s-done{color:var(--ok)} .stp.s-done .dot{background:var(--ok);border-color:var(--ok);color:#0b2414}
+.stp.s-cur{color:var(--txt)} .stp.s-cur .dot{border-color:var(--red);color:#fff;background:#2a1212;box-shadow:0 0 0 4px rgba(225,6,0,.18)}
+.step-cur{border-color:var(--red)} .step-lock{opacity:.55}
+.vwrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.vwrap iframe,.vwrap #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.recbtn{width:96px;height:96px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:38px;cursor:pointer;box-shadow:0 8px 24px rgba(225,6,0,.35)}
+.recbtn.on{animation:pulse 1.2s infinite;background:#fff;color:var(--red)}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(225,6,0,0)}}
+.rev{border-top:1px solid var(--line);padding:14px 0}
+.rev .en{font-size:17px;font-weight:600;margin:4px 0 6px;white-space:pre-wrap}
+.pista{background:#2b2408;border:1px solid #5c4a0d;border-radius:12px;padding:10px 12px;margin:8px 0 10px;font-size:14px}
+.sol{background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap}
+.win{background:#0f2b19;border:1px solid var(--ok);border-radius:12px;padding:10px 12px;font-weight:800;color:var(--ok)}
+.almost{background:#2e230b;border:1px solid var(--warn);border-radius:12px;padding:10px 12px;font-weight:700;color:var(--warn)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{top:105vh;transform:rotate(540deg)}}
 .hide{display:none!important}
 </style>
 </head>
@@ -124,7 +145,7 @@ a.link{color:var(--gold)}
 
 <script>
 /* =====================================================
-   ROAD TO 113 · App de Diego (PWA) · v2.1
+   ROAD TO 113 · App de Diego (PWA) · v3
    ===================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzzfsDW4kiJvLETi1RjdwWocj458xcJzrAP7OeJLPxVYaY8NfrLTpHYO5Q_QEFve8E_6w/exec';   // ← único dato que debes cambiar
 
@@ -264,9 +285,29 @@ async function vistaInicio() {
   } catch (e) { errorVista(e); }
 }
 
-/* ---------- Round ---------- */
+/* ---------- Round (v3: Estudia → Explícalo → Pelea → Corrige → Cierre) ---------- */
 const borrador = f => JSON.parse(localStorage.getItem('r113_b_' + f) || '{}');
 const guardarBorrador = (f, o) => localStorage.setItem('r113_b_' + f, JSON.stringify(o));
+const EXPLICA_MIN = window.__R113_MIN_EXPLICA || 45, EXPLICA_MAX = 180;
+const PASOS = [
+  { k: 'video', n: 'Estudia', ic: '📺' }, { k: 'explica', n: 'Explícalo', ic: '🎙️' },
+  { k: 'pelea', n: 'Pelea', ic: '🥊' }, { k: 'corrige', n: 'Corrige', ic: '🩹' }, { k: 'cierre', n: 'Cierre', ic: '📓' }
+];
+const corrCompleta = s => { const m = String(s || '').match(/^(\d+)\/(\d+)$/); return !!m && +m[1] >= +m[2]; };
+
+/** Estado de cada paso: skip | lock | cur | done */
+function estadosPasos(r) {
+  const q = r.requisitos, e = r.entrega, st = {};
+  const vDone = !q.video || e.videoOk, xDone = !q.explica || e.explicaOk;
+  st.video = !q.video ? 'skip' : e.videoOk ? 'done' : 'cur';
+  st.explica = !q.explica ? 'skip' : e.explicaOk ? 'done' : vDone ? 'cur' : 'lock';
+  st.pelea = !q.calificables ? 'skip' : (e.yaRespondio && (!q.foto || e.tieneFoto)) ? 'done' : (vDone && xDone) ? 'cur' : 'lock';
+  st.corrige = !q.calificables ? 'skip' : (e.yaRespondio && corrCompleta(e.corregidos)) ? 'done' : e.yaRespondio ? 'cur' : 'lock';
+  const cierreOn = q.bitacora || q.audio || q.abiertas;
+  const cierreDone = (!q.bitacora || e.bitacora) && (!q.audio || e.tieneAudio) && (!q.abiertas || !e.falta.includes('mis 3 reglas'));
+  st.cierre = !cierreOn ? 'skip' : cierreDone ? 'done' : (!q.calificables || e.yaRespondio) && vDone && xDone ? 'cur' : 'lock';
+  return st;
+}
 
 async function vistaRound(fecha) {
   loading();
@@ -274,10 +315,9 @@ async function vistaRound(fecha) {
     const r = await api('round', fecha || '');
     if (r.descanso) return pintar(`<div class="card center" style="padding:40px 16px"><div style="font-size:54px">🛌</div><div class="disp" style="font-size:34px">Gimnasio cerrado</div><p class="mut">${esc(r.mensaje)}</p><a class="btn ghost" href="#progreso" style="text-decoration:none">Ver mi progreso</a></div>`);
     if (r.bloqueada) return pintar(`<div class="card center" style="padding:40px 16px"><div style="font-size:54px">🔒</div><div class="disp" style="font-size:34px">Round bloqueado</div><p class="mut">${esc(r.tema)}<br>Se libera el ${fechaBonita(r.fecha)} a las 6:00.</p></div>`);
-    const e = r.entrega, req = r.requisitos, b = borrador(r.fecha);
-    const calif = r.reactivos.filter(x => x.tipo !== 'ABIERTA'), abiertas = r.reactivos.filter(x => x.tipo === 'ABIERTA');
-    const chk = (on, ok, txt) => on ? `<div class="${ok ? 'done' : 'todo'}">${ok ? '✅' : '⬜'} ${txt}</div>` : '';
-    const ytq = r.video ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(r.video.replace(/^.*busca:\s*/i, '') + ' ' + (/(Toxqui|Unibetas)/.exec(r.video)?.[1] || '')) : '';
+    const e = r.entrega, st = estadosPasos(r), b = borrador(r.fecha);
+    const activos = PASOS.filter(p => st[p.k] !== 'skip');
+    const hechos = activos.filter(p => st[p.k] === 'done').length;
 
     let html = `
       <div class="card">
@@ -286,90 +326,146 @@ async function vistaRound(fecha) {
         <h2 class="disp" style="font-size:34px;margin-top:10px;line-height:1">${esc(r.tema)}</h2>
         ${r.ventana === 'TARDE' ? `<div class="sm" style="color:var(--warn);margin-top:6px">⏰ Vas tarde: cuenta para aprender, pero no suma a tu racha.</div>` : ''}
         ${r.instrucciones ? `<p class="mut" style="margin:8px 0 0">${esc(r.instrucciones)}</p>` : ''}
-        ${ytq ? `<a class="btn ghost" style="text-decoration:none;text-align:center;margin-top:12px" href="${ytq}" target="_blank" rel="noopener">▶ Ver video: ${esc(r.video.replace(/^.*busca:\s*/i, ''))}</a>` : ''}
         ${r.notaCoach ? `<div class="coach card" style="margin:12px 0 0;background:var(--card2)"><div class="sm" style="color:var(--gold);font-weight:800">ESQUINA DEL COACH</div>${esc(r.notaCoach)}</div>` : ''}
       </div>
-      <div class="card"><div class="sm mut" style="margin-bottom:8px;font-weight:700">PARA GANAR ESTE ROUND</div><div class="req">
-        ${chk(req.calificables, e.yaRespondio, 'Respuestas')}${chk(req.abiertas, !e.falta.includes('mis 3 reglas'), 'Mis 3 reglas')}
-        ${chk(req.foto, e.tieneFoto, 'Foto libreta')}${chk(req.audio, e.tieneAudio, 'Audio')}${chk(req.bitacora, e.bitacora, 'Bitácora')}
-      </div></div>`;
+      <div class="steps" aria-label="Pasos del round">${activos.map((p, i) => `<div class="stp s-${st[p.k]}"><div class="dot">${st[p.k] === 'done' ? '✓' : i + 1}</div><div class="lbl">${p.n}</div></div>`).join('')}</div>
+      <div class="sm mut center" style="margin:-4px 0 12px">${e.estado === 'COMPLETO' ? '🏆 ¡Round ganado!' : `${hechos} de ${activos.length} pasos`}</div>`;
 
-    // Reactivos calificables
-    if (calif.length) {
-      if (e.yaRespondio) {
-        html += `<div class="card res"><div class="mut sm">RESULTADO</div><div class="disp n">${e.aciertos}<span class="mut" style="font-size:36px">/${e.total}</span></div>
-          <div class="sm mut">Si fallaste alguno, encuentra el error y anótalo en tu Cuaderno de Errores.</div></div>`;
-      } else {
-        html += `<div class="card" id="qs">
-          ${r.tiempoLimiteMin ? `<div id="timerBox"><button class="btn ghost" id="startT">⏱ Iniciar cronómetro de ${r.tiempoLimiteMin} min (modo sparring)</button></div>` : ''}
-          <div class="sm mut" style="margin:10px 0 4px">Resuelve en tu libreta, con el protocolo: <b>subraya · encierra · revisa · resuelve · comprueba</b>.</div>
-          ${calif.map(q => `<div class="q" data-id="${q.id}"><div><span class="num">${q.orden}</span><span class="sm mut">${esc(q.tema)}</span></div>
-            <div class="en">${esc(q.enunciado)}</div>
-            ${q.tipo === 'OM' ? `<div class="opts">${['a','b','c','d'].map(l => `<button class="opt ${b[q.id] === l ? 'sel' : ''}" data-l="${l}"><b>${l})</b>${esc(q.opciones[l])}</button>`).join('')}</div>`
-              : `<input class="inp" inputmode="text" autocomplete="off" placeholder="Tu resultado (ej. 24, 5/4, -3)" value="${esc(b[q.id] || '')}">`}
-          </div>`).join('')}
-          <div style="height:10px"></div>
-          <button class="btn" id="enviar">Entregar respuestas</button>
-          <div class="sm mut center" style="margin-top:8px">Solo hay una oportunidad, igual que en el examen.</div>
-        </div>`;
-      }
+    activos.forEach((p, i) => { html += tarjetaPaso(p, i + 1, st[p.k], r, b); });
+    pintar(html);
+    conectarRound(r, b, st);
+  } catch (err) { errorVista(err); }
+}
+
+function tarjetaPaso(p, n, s, r, b) {
+  const e = r.entrega, q = r.requisitos;
+  const head = `<div class="row between"><h3 class="disp" style="font-size:26px">${p.ic} ${n}. ${p.n}</h3>${s === 'done' ? '<span class="pill" style="color:var(--ok)">✅ Listo</span>' : s === 'lock' ? '<span class="pill">🔒</span>' : '<span class="pill" style="color:var(--red2)">Ahora</span>'}</div>`;
+  if (s === 'lock') return `<div class="card step-lock">${head}<div class="sm mut">Se desbloquea al terminar el paso anterior.</div></div>`;
+  const cls = s === 'cur' ? 'card step-cur' : 'card';
+
+  if (p.k === 'video') {
+    if (s === 'done') return `<div class="${cls}">${head}<div class="sm mut">Video visto. Si quieres repasarlo: <a class="link" target="_blank" rel="noopener" href="https://youtu.be/${esc(r.videoId)}?t=${r.videoInicio}">ábrelo en YouTube</a>.</div></div>`;
+    const dur = r.videoFin ? r.videoFin - r.videoInicio : 0;
+    return `<div class="${cls}">${head}
+      <div class="sm mut" style="margin:6px 0 10px">Velo con atención y toma notas en tu libreta${dur ? ` (${fmt(dur)} min)` : ''}. Se desbloquea el siguiente paso cuando veas el <b>80%</b>.</div>
+      <div class="vwrap"><div id="yt"></div></div>
+      <div class="mbar" style="margin-top:12px"><i id="vbar" style="width:0%"></i></div>
+      <div class="row between sm"><span id="vtxt" class="mut">Visto: 0%</span><span class="mut">Meta: 80%</span></div></div>`;
+  }
+
+  if (p.k === 'explica') {
+    if (s === 'done') return `<div class="${cls}">${head}<div class="sm mut">Explicación entregada. Tu coach IA la está revisando.</div></div>`;
+    return `<div class="${cls}">${head}
+      <div class="quote card" style="background:var(--card2);margin:8px 0 12px;font-style:normal">${esc(r.instruccionExplica)}</div>
+      <div class="sm mut" style="margin-bottom:12px">Explícalo como si se lo contaras a tu mamá: sin palabras raras, con un ejemplo. Graba entre <b>1 y 2 minutos</b>.</div>
+      <div id="rec" class="center">
+        <button class="recbtn" id="recBtn" aria-label="Grabar"><span>🎙️</span></button>
+        <div class="disp" id="recT" style="font-size:40px;margin-top:8px">0:00</div>
+        <div class="sm mut" id="recMsg">Toca para empezar a grabar</div>
+        <div id="recOut" class="hide" style="margin-top:12px">
+          <audio id="recPlay" controls style="width:100%"></audio>
+          <div class="row" style="margin-top:10px"><button class="btn ghost" id="recAgain">Volver a grabar</button><button class="btn" id="recSend">Enviar explicación</button></div>
+        </div>
+      </div>
+      <details class="sm mut" style="margin-top:12px"><summary>¿No funciona el micrófono? Sube un audio</summary>
+        <label class="btn ghost" style="text-align:center;margin-top:8px">Subir audio<input type="file" accept="audio/*,.m4a,.mp3,.ogg,.opus,.aac,.wav" id="explicaFile" class="hide"></label></details>
+    </div>`;
+  }
+
+  if (p.k === 'pelea') {
+    const calif = r.reactivos.filter(x => x.tipo !== 'ABIERTA');
+    let body = '';
+    if (e.yaRespondio) {
+      body += `<div class="res" style="padding:10px 0"><div class="mut sm">RESULTADO</div><div class="disp n">${e.aciertos}<span class="mut" style="font-size:36px">/${e.total}</span></div></div>`;
+    } else {
+      body += `<div id="qs">
+        ${r.tiempoLimiteMin ? `<div id="timerBox"><button class="btn ghost" id="startT">⏱ Iniciar cronómetro de ${r.tiempoLimiteMin} min (modo sparring)</button></div>` : ''}
+        <div class="sm mut" style="margin:10px 0 4px">Resuelve en tu libreta con el protocolo: <b>subraya · encierra · revisa · resuelve · comprueba</b>.</div>
+        ${calif.map(q => `<div class="q" data-id="${q.id}"><div><span class="num">${q.orden}</span><span class="sm mut">${esc(q.tema)}</span></div>
+          <div class="en">${esc(q.enunciado)}</div>
+          ${q.tipo === 'OM' ? `<div class="opts">${['a','b','c','d'].map(l => `<button class="opt ${b[q.id] === l ? 'sel' : ''}" data-l="${l}"><b>${l})</b>${esc(q.opciones[l])}</button>`).join('')}</div>`
+            : `<input class="inp" inputmode="text" autocomplete="off" placeholder="Tu resultado (ej. 24, 5/4, -3)" value="${esc(b[q.id] || '')}">`}
+        </div>`).join('')}
+        <div style="height:10px"></div><button class="btn" id="enviar">Entregar respuestas</button>
+        <div class="sm mut center" style="margin-top:8px">Solo hay una oportunidad, igual que en el examen.</div></div>`;
     }
+    if (q.foto) body += `<div style="margin-top:14px;${e.yaRespondio ? '' : 'opacity:.5;pointer-events:none'}"><b>📸 Foto de tu libreta</b>
+      <div class="sm mut" style="margin:4px 0 10px">${e.yaRespondio ? 'Que se vea todo tu procedimiento. Puedes subir más de una.' : 'Después de entregar, sube la foto de tu procedimiento.'}</div>
+      ${e.tieneFoto ? '<div style="color:var(--ok);font-weight:700;margin-bottom:8px">✅ Foto entregada</div>' : ''}
+      <label class="btn ${e.tieneFoto ? 'ghost' : ''}" style="text-align:center">${e.tieneFoto ? '➕ Agregar otra foto' : 'Tomar foto'}<input type="file" accept="image/*" capture="environment" id="foto" class="hide"></label>
+      <div class="thumbs" id="thumbs"></div></div>`;
+    return `<div class="${cls}">${head}${body}</div>`;
+  }
 
-    // Abiertas (Mis 3 reglas)
+  if (p.k === 'corrige') {
+    if (!r.revision.length) return `<div class="${cls}">${head}<div style="font-weight:800;color:var(--ok)">¡Round perfecto! No hay nada que corregir. 🥊</div></div>`;
+    return `<div class="${cls}">${head}
+      <div class="sm mut" style="margin:6px 0 4px">Equivocarse es parte del entrenamiento. Lee la pista, revisa tu libreta e inténtalo una vez más.</div>
+      ${r.revision.map(v => tarjetaRevision(v)).join('')}</div>`;
+  }
+
+  if (p.k === 'cierre') {
+    const abiertas = r.reactivos.filter(x => x.tipo === 'ABIERTA');
+    let body = '';
     if (abiertas.length) {
       const hecho = !e.falta.includes('mis 3 reglas');
-      html += `<div class="card"><h3 class="disp" style="font-size:26px">Mis 3 reglas</h3><div class="sm mut" style="margin-bottom:8px">Con tus propias palabras. Si no lo puedes explicar, todavía no lo entendiste.</div>
-        ${hecho ? '<div class="done" style="color:var(--ok);font-weight:700">✅ Entregadas</div>' :
+      body += `<div style="margin-bottom:16px"><b>Mis 3 reglas</b><div class="sm mut" style="margin-bottom:8px">Con tus propias palabras. Si no lo puedes explicar, todavía no lo entendiste.</div>
+        ${hecho ? '<div style="color:var(--ok);font-weight:700">✅ Entregadas</div>' :
         abiertas.map(q => `<label class="sm" style="font-weight:700;display:block;margin:10px 0 6px">${q.orden}. ${esc(q.enunciado)}</label><textarea data-ab="${q.id}">${esc(b[q.id] || '')}</textarea>`).join('') +
         '<div style="height:10px"></div><button class="btn" id="enviarAb">Entregar mis reglas</button>'}</div>`;
     }
-
-    // Foto
-    if (req.foto) html += `<div class="card"><h3 class="disp" style="font-size:26px">📸 Foto de tu libreta</h3>
-      <div class="sm mut" style="margin-bottom:10px">Que se vea todo tu procedimiento. Puedes subir más de una.</div>
-      <label class="btn ${e.tieneFoto ? 'ghost' : ''}" style="text-align:center">${e.tieneFoto ? '➕ Agregar otra foto' : 'Tomar foto'}<input type="file" accept="image/*" capture="environment" id="foto" class="hide"></label>
-      <div class="thumbs" id="thumbs"></div></div>`;
-
-    // Audio
-    if (req.audio) html += `<div class="card"><h3 class="disp" style="font-size:26px">🎙️ Audio de lectura</h3>
-      <div class="sm mut" style="margin-bottom:10px">Graba con la grabadora de tu celular (o una nota de voz) de <b>${r.minAudio || 3} a 5 minutos</b>: qué leíste o viste, qué entendiste y qué vas a hacer distinto. Luego súbelo aquí.</div>
+    if (q.audio) body += `<div style="margin-bottom:16px"><b>🎙️ Audio de lectura</b>
+      <div class="sm mut" style="margin:4px 0 10px">Graba con tu celular de <b>${r.minAudio || 3} a 5 minutos</b>: qué leíste o viste, qué entendiste y qué vas a hacer distinto. Luego súbelo aquí.</div>
       ${e.tieneAudio ? '<div style="color:var(--ok);font-weight:700;margin-bottom:10px">✅ Audio entregado</div>' : ''}
       <label class="btn ${e.tieneAudio ? 'ghost' : ''}" style="text-align:center">${e.tieneAudio ? 'Reemplazar audio' : 'Subir audio'}<input type="file" accept="audio/*,.m4a,.mp3,.ogg,.opus,.aac,.wav,.amr" id="audio" class="hide"></label>
       <div class="sm mut" id="audioInfo" style="margin-top:8px"></div></div>`;
-
-    // Bitácora
-    if (req.bitacora) html += `<div class="card"><h3 class="disp" style="font-size:26px">📓 Bitácora de lectura</h3>
-      ${e.bitacora ? '<div style="color:var(--ok);font-weight:700">✅ Bitácora entregada</div>' : `
+    if (q.bitacora) body += `<div><b>📓 Bitácora de lectura</b>
+      ${e.bitacora ? '<div style="color:var(--ok);font-weight:700;margin-top:6px">✅ Bitácora entregada</div>' : `
       <label class="sm" style="font-weight:700;display:block;margin:8px 0 6px">1. Idea central (qué dice el autor)</label><textarea id="b1">${esc(b.b1 || '')}</textarea>
       <label class="sm" style="font-weight:700;display:block;margin:10px 0 6px">2. Golpe de realidad (qué te incomodó)</label><textarea id="b2">${esc(b.b2 || '')}</textarea>
       <label class="sm" style="font-weight:700;display:block;margin:10px 0 6px">3. Acción concreta para mañana</label><textarea id="b3">${esc(b.b3 || '')}</textarea>
       <div style="height:10px"></div><button class="btn" id="enviarBit">Guardar bitácora</button>`}</div>`;
+    return `<div class="${cls}">${head}${body}</div>`;
+  }
+  return '';
+}
 
-    pintar(html);
-    conectarRound(r, b);
-  } catch (err) { errorVista(err); }
+function tarjetaRevision(v) {
+  const res = v.intentado ? `
+    <div class="${v.corregido ? 'win' : 'almost'}">${v.corregido ? '🏆 ¡Lo corregiste! Eso es de campeón.' : '💪 Casi. Revisa la solución y anótala en tu Cuaderno de Errores.'}</div>
+    <div class="sol"><b>Solución paso a paso</b><div>${esc(v.solucion)}</div></div>` : `
+    <div class="pista">💡 <b>Pista:</b> ${esc(v.pista || 'Revisa tu procedimiento paso por paso.')}</div>
+    ${v.tipo === 'OM' ? `<div class="opts">${['a','b','c','d'].map(l => `<button class="opt" data-l="${l}"><b>${l})</b>${esc(v.opciones[l])}</button>`).join('')}</div>`
+      : `<input class="inp" inputmode="text" autocomplete="off" placeholder="Tu nueva respuesta">`}
+    <button class="btn" style="margin-top:10px" data-corr="${v.id}">Intentar de nuevo</button>`;
+  return `<div class="rev" data-rid="${v.id}"><div style="margin-bottom:6px"><span class="num">${v.orden}</span><span class="sm mut">${esc(v.tema)}</span></div>
+    <div class="en">${esc(v.enunciado)}</div>
+    <div class="sm mut" style="margin-bottom:8px">Tu respuesta: <b style="color:var(--txt)">${esc(v.tuRespuesta || '(vacía)')}</b>${v.intentado ? ` · Segundo intento: <b style="color:var(--txt)">${esc(v.segundaRespuesta || '(vacía)')}</b>` : ''}</div>
+    ${res}</div>`;
 }
 
 function pintar(inner) {
   $('#app').innerHTML = topbar(`<a class="pill" href="#progreso" style="text-decoration:none;color:var(--txt)">📅 Otros días</a>`) + `<div class="wrap">${inner}</div>`;
 }
 
-function conectarRound(r, b) {
+function conectarRound(r, b, st) {
   const f = r.fecha, save = () => guardarBorrador(f, b);
-  // Opción múltiple
-  document.querySelectorAll('.q').forEach(q => {
+  if (st.video === 'cur') montarVideo(r);
+  if (st.explica === 'cur') montarGrabadora(r);
+
+  // Pelea: opción múltiple e inputs
+  document.querySelectorAll('#qs .q').forEach(q => {
     q.querySelectorAll('.opt').forEach(o => o.onclick = () => {
-      q.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); o.classList.add('sel');
-      b[q.dataset.id] = o.dataset.l; save();
+      q.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); o.classList.add('sel'); b[q.dataset.id] = o.dataset.l; save();
     });
     const i = q.querySelector('input'); if (i) i.oninput = () => { b[q.dataset.id] = i.value; save(); };
   });
   document.querySelectorAll('[data-ab]').forEach(t => t.oninput = () => { b[t.dataset.ab] = t.value; save(); });
-  ['b1','b2','b3'].forEach(k => { const t = $('#' + k); if (t) t.oninput = () => { b[k] = t.value; save(); }; });
+  ['b1', 'b2', 'b3'].forEach(k => { const t = $('#' + k); if (t) t.oninput = () => { b[k] = t.value; save(); }; });
 
   // Cronómetro
-  const st = $('#startT');
-  if (st) st.onclick = () => {
+  const stt = $('#startT');
+  if (stt) stt.onclick = () => {
     let s = +r.tiempoLimiteMin * 60; const box = $('#timerBox');
     box.innerHTML = '<div class="timer"><span>⏱ SPARRING</span><span id="tt"></span></div>';
     const tick = () => { const tt = $('#tt'); if (!tt) return clearInterval(iv);
@@ -385,24 +481,39 @@ function conectarRound(r, b) {
   if (env) env.onclick = async () => {
     const calif = r.reactivos.filter(x => x.tipo !== 'ABIERTA');
     const vacias = calif.filter(q => !String(b[q.id] ?? '').trim()).map(q => q.orden);
-    const msg = vacias.length ? `Te faltan las preguntas ${vacias.join(', ')}. ¿Entregar así? Solo hay una oportunidad.` : '¿Entregar? Solo hay una oportunidad, como en el examen.';
-    if (!confirm(msg)) return;
+    if (!confirm(vacias.length ? `Te faltan las preguntas ${vacias.join(', ')}. ¿Entregar así? Solo hay una oportunidad.` : '¿Entregar? Solo hay una oportunidad, como en el examen.')) return;
     env.disabled = true; env.textContent = 'Calificando…';
     try {
       const res = await api('responder', f, b);
-      $('#qs').outerHTML = `<div class="card res"><div class="mut sm">RESULTADO</div><div class="disp n">${res.aciertos}<span class="mut" style="font-size:36px">/${res.total}</span></div>
-        ${res.fallados.length ? `<div class="sm" style="margin-top:6px">Revisa estas y anótalas en tu Cuaderno de Errores:</div><div class="chips">${res.fallados.map(n => `<span class="chip">${n}</span>`).join('')}</div>`
-          : '<div style="margin-top:6px;font-weight:800;color:var(--ok)">¡Round perfecto! 🥊</div>'}
-        <div class="sm mut" style="margin-top:10px">${res.falta.length ? 'Para ganar el round te falta: ' + res.falta.join(', ') : ESTADO_TXT[res.estado]}</div></div>`;
-      navigator.vibrate?.(80);
+      toast(res.fallados.length ? `${res.aciertos}/${res.total}. Ahora sube tu foto y corrige con las pistas 💪` : `¡${res.aciertos}/${res.total}! Round perfecto 🥊`);
+      navigator.vibrate?.(80); vistaRound(f);
     } catch (e) { toast(e.message, true); env.disabled = false; env.textContent = 'Entregar respuestas'; }
   };
 
-  // Abiertas
+  // Corregir (uno por uno)
+  document.querySelectorAll('.rev').forEach(card => {
+    let val = '';
+    card.querySelectorAll('.opt').forEach(o => o.onclick = () => { card.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); o.classList.add('sel'); val = o.dataset.l; });
+    const inp = card.querySelector('input'); if (inp) inp.oninput = () => { val = inp.value; };
+    const btn = card.querySelector('[data-corr]');
+    if (btn) btn.onclick = async () => {
+      if (!String(val).trim()) return toast('Escribe o elige tu nueva respuesta', true);
+      btn.disabled = true; btn.textContent = 'Revisando…';
+      try {
+        const res = await api('corregir', f, { [btn.dataset.corr]: val });
+        const x = res.resultados[0];
+        if (x.correcta) { celebrar(); navigator.vibrate?.([60, 40, 60]); }
+        const v = r.revision.find(z => z.id === x.id);
+        Object.assign(v, { intentado: true, corregido: x.correcta, segundaRespuesta: val, solucion: x.solucion });
+        card.outerHTML = tarjetaRevision(v);
+        if (corrCompleta(res.corregidos)) { toast(res.falta.length ? 'Corrección lista. Te falta: ' + res.falta.join(', ') : '🏆 ¡Round ganado!'); setTimeout(() => vistaRound(f), 1800); }
+      } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = 'Intentar de nuevo'; }
+    };
+  });
+
+  // Abiertas y bitácora
   const ab = $('#enviarAb');
   if (ab) ab.onclick = () => enviarYRecargar(ab, () => api('abiertas', f, b), 'Reglas entregadas', f);
-
-  // Bitácora
   const bt = $('#enviarBit');
   if (bt) bt.onclick = () => enviarYRecargar(bt, () => api('bitacora', f, b.b1 || '', b.b2 || '', b.b3 || ''), 'Bitácora guardada', f);
 
@@ -414,33 +525,142 @@ function conectarRound(r, b) {
     try {
       const b64 = await comprimirImagen(file);
       const res = await api('subir', f, 'FOTO', b64, 'image/jpeg', 'libreta.jpg');
-      const img = document.createElement('img'); img.src = 'data:image/jpeg;base64,' + b64; $('#thumbs').appendChild(img);
       toast(res.falta.length ? '📸 Foto guardada. Te falta: ' + res.falta.join(', ') : '📸 ¡Foto guardada! Round completo.');
-      lbl.firstChild.textContent = '➕ Agregar otra foto'; lbl.classList.add('ghost');
+      vistaRound(f);
     } catch (e) { toast(e.message, true); lbl.firstChild.textContent = 'Tomar foto'; }
     fo.value = '';
   };
 
-  // Audio
+  // Audio de lectura (archivo)
   const au = $('#audio');
   if (au) au.onchange = async () => {
     const file = au.files[0]; if (!file) return;
     const info = $('#audioInfo'), lbl = au.parentElement, min = +(r.minAudio || 3);
-    if (file.size > 20 * 1024 * 1024) { toast('El audio pesa más de 20 MB. Grábalo más corto o en calidad normal.', true); return; }
+    if (file.size > 20 * 1024 * 1024) { toast('El audio pesa más de 20 MB. Grábalo en calidad normal.', true); return; }
     const dur = await duracion(file);
     if (isFinite(dur) && dur > 0 && dur < min * 60 - 10) { toast(`Tu audio dura ${fmt(dur)}. El mínimo es ${min}:00.`, true); au.value = ''; return; }
-    info.textContent = `${file.name} · ${(file.size / 1048576).toFixed(1)} MB${isFinite(dur) && dur > 0 ? ' · ' + fmt(dur) : ''} — subiendo…`;
-    lbl.firstChild.textContent = 'Subiendo audio…';
+    info.textContent = `${file.name} · ${(file.size / 1048576).toFixed(1)} MB — subiendo…`; lbl.firstChild.textContent = 'Subiendo audio…';
     try {
       const b64 = await aBase64(file);
-      const mime = file.type || ({ m4a:'audio/mp4', mp3:'audio/mpeg', ogg:'audio/ogg', opus:'audio/ogg', aac:'audio/aac', wav:'audio/wav', amr:'audio/amr' }[file.name.split('.').pop().toLowerCase()] || 'audio/mpeg');
-      const res = await api('subir', f, 'AUDIO', b64, mime, file.name);
-      info.innerHTML = '<span style="color:var(--ok);font-weight:700">✅ Audio entregado</span>';
+      const res = await api('subir', f, 'AUDIO', b64, mimeDeArchivo(file), file.name);
       toast(res.falta.length ? '🎙️ Audio guardado. Te falta: ' + res.falta.join(', ') : '🎙️ ¡Audio guardado! Round completo.');
-      lbl.firstChild.textContent = 'Reemplazar audio'; lbl.classList.add('ghost');
+      vistaRound(f);
     } catch (e) { toast(e.message, true); info.textContent = ''; lbl.firstChild.textContent = 'Subir audio'; }
     au.value = '';
   };
+}
+
+const mimeDeArchivo = file => file.type || ({ m4a: 'audio/mp4', mp3: 'audio/mpeg', ogg: 'audio/ogg', opus: 'audio/ogg', aac: 'audio/aac', wav: 'audio/wav', amr: 'audio/amr' }[file.name.split('.').pop().toLowerCase()] || 'audio/mpeg');
+
+/* ---------- Paso 1: reproductor que mide segundos realmente vistos ---------- */
+function cargarYT() {
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  return new Promise((ok, ko) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(window.YT); };
+    if (!document.querySelector('script[data-yt]')) {
+      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.dataset.yt = '1';
+      s.onerror = () => ko(new Error('No se pudo cargar YouTube.')); document.head.appendChild(s);
+    }
+    setTimeout(() => ko(new Error('YouTube tardó demasiado. Revisa tu internet.')), 20000);
+  });
+}
+
+function montarVideo(r) {
+  const key = 'r113_v_' + r.fecha, vistos = new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+  const ini = r.videoInicio || 0; let fin = r.videoFin || 0, enviado = false, ultimo = null;
+  const pintarV = () => {
+    const dur = Math.max(1, fin - ini), pct = fin ? Math.min(100, Math.floor(vistos.size / dur * 100)) : 0;
+    const bar = $('#vbar'), txt = $('#vtxt'); if (!bar) return;
+    bar.style.width = pct + '%'; txt.textContent = `Visto: ${pct}%`;
+    if (fin && pct >= 80 && !enviado) {
+      enviado = true; txt.textContent = 'Visto: ' + pct + '% · guardando…';
+      api('video', r.fecha, vistos.size, dur)
+        .then(() => { toast('📺 ¡Video completado! Desbloqueaste el Paso 2'); localStorage.removeItem(key); vistaRound(r.fecha); })
+        .catch(e => { enviado = false; toast(e.message, true); });
+    }
+  };
+  cargarYT().then(YT => {
+    const player = new YT.Player('yt', {
+      videoId: r.videoId, width: '100%', height: '100%',
+      playerVars: Object.assign({ start: ini, rel: 0, modestbranding: 1, playsinline: 1 }, r.videoFin ? { end: r.videoFin } : {}),
+      events: { onReady: () => { if (!fin) fin = Math.floor(player.getDuration()); pintarV(); } }
+    });
+    const iv = setInterval(() => {
+      if (!document.getElementById('vbar')) return clearInterval(iv);
+      if (typeof player.getPlayerState !== 'function' || player.getPlayerState() !== 1) { ultimo = null; return; }
+      const t = Math.floor(player.getCurrentTime());
+      // Cuenta los segundos entre la lectura anterior y la actual solo si es avance normal (≤ 3 s, hasta 2x).
+      if (ultimo !== null && t > ultimo && t - ultimo <= 3) for (let s = ultimo; s < t; s++) if (s >= ini && (!fin || s < fin)) vistos.add(s);
+      ultimo = t;
+      localStorage.setItem(key, JSON.stringify([...vistos])); pintarV();
+    }, 1000);
+  }).catch(e => { const w = $('.vwrap'); if (w) w.innerHTML = `<div class="center sm" style="padding:30px 10px">⚠️ ${esc(e.message)}<br><button class="btn ghost" style="margin-top:10px" onclick="vistaRound('${r.fecha}')">Reintentar</button></div>`; });
+}
+
+/* ---------- Paso 2: grabadora dentro de la app ---------- */
+function montarGrabadora(r) {
+  const f = r.fecha, btn = $('#recBtn'), tEl = $('#recT'), msg = $('#recMsg'), out = $('#recOut');
+  let rec = null, stream = null, chunks = [], t0 = 0, iv = null, blob = null, dur = 0;
+  const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm']
+    .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  const parar = () => { if (rec && rec.state === 'recording') rec.stop(); };
+  btn.onclick = async () => {
+    if (rec && rec.state === 'recording') return parar();
+    if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Tu navegador no deja grabar aquí. Usa "Sube un audio".', true); return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { toast('Necesito permiso del micrófono. Actívalo en la configuración del navegador.', true); return; }
+    chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+    rec.ondataavailable = ev => ev.data && ev.data.size && chunks.push(ev.data);
+    rec.onstop = () => {
+      clearInterval(iv); stream.getTracks().forEach(t => t.stop());
+      dur = (Date.now() - t0) / 1000; blob = new Blob(chunks, { type: (rec.mimeType || mime || 'audio/webm') });
+      btn.classList.remove('on'); btn.innerHTML = '<span>🎙️</span>';
+      $('#recPlay').src = URL.createObjectURL(blob); out.classList.remove('hide');
+      const corto = dur < EXPLICA_MIN;
+      msg.innerHTML = corto ? `<span style="color:var(--warn)">Duró ${fmt(dur)}. Graba al menos 1 minuto.</span>` : 'Escúchate. Si te gusta, envíalo.';
+      $('#recSend').disabled = corto;
+    };
+    rec.start(1000); t0 = Date.now(); out.classList.add('hide');
+    btn.classList.add('on'); btn.innerHTML = '<span>⏹</span>'; msg.textContent = 'Grabando… toca para terminar';
+    iv = setInterval(() => {
+      const s = (Date.now() - t0) / 1000; tEl.textContent = fmt(s);
+      tEl.style.color = s >= EXPLICA_MIN ? 'var(--ok)' : '';
+      if (s >= EXPLICA_MAX) { parar(); toast('Llegaste a 3 minutos. ¡Buen trabajo!'); }
+    }, 250);
+  };
+  $('#recAgain').onclick = () => { out.classList.add('hide'); tEl.textContent = '0:00'; tEl.style.color = ''; msg.textContent = 'Toca para empezar a grabar'; blob = null; };
+  $('#recSend').onclick = async () => {
+    if (!blob) return;
+    const s = $('#recSend'); s.disabled = true; s.textContent = 'Enviando…';
+    try {
+      const b64 = await aBase64(blob), tipo = blob.type.split(';')[0] || 'audio/webm';
+      const ext = tipo.includes('mp4') ? 'm4a' : tipo.includes('ogg') ? 'ogg' : 'webm';
+      await api('subir', f, 'EXPLICA', b64, tipo, 'explica.' + ext, Math.round(dur));
+      toast('🎙️ ¡Explicación enviada! Desbloqueaste la Pelea'); vistaRound(f);
+    } catch (e) { toast(e.message, true); s.disabled = false; s.textContent = 'Enviar explicación'; }
+  };
+  const fi = $('#explicaFile');
+  if (fi) fi.onchange = async () => {
+    const file = fi.files[0]; if (!file) return;
+    const d = await duracion(file);
+    if (isFinite(d) && d > 0 && d < EXPLICA_MIN) { toast(`Tu audio dura ${fmt(d)}. Graba al menos 1 minuto.`, true); fi.value = ''; return; }
+    try { await api('subir', f, 'EXPLICA', await aBase64(file), mimeDeArchivo(file), file.name, isFinite(d) ? Math.round(d) : ''); toast('🎙️ ¡Explicación enviada!'); vistaRound(f); }
+    catch (e) { toast(e.message, true); }
+    fi.value = '';
+  };
+}
+
+/* ---------- Celebración ---------- */
+function celebrar() {
+  const box = document.createElement('div'); box.className = 'confetti';
+  const colores = ['#E10600', '#F5C518', '#22C55E', '#FFFFFF', '#2563EB'];
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('i');
+    s.style.cssText = `left:${Math.random() * 100}%;background:${colores[i % 5]};animation-delay:${Math.random() * .3}s;transform:rotate(${Math.random() * 360}deg)`;
+    box.appendChild(s);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 1800);
 }
 
 async function enviarYRecargar(btn, fn, ok, f) {
