@@ -1,5 +1,5 @@
-/* Road to 113 · Service Worker v2 */
-const CACHE = 'r113-v2';
+/* Road to 113 · Service Worker v3 */
+const CACHE = 'r113-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

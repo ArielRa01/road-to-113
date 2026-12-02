@@ -100,7 +100,15 @@ h1,h2,h3{margin:0}
 @keyframes sp{to{transform:rotate(360deg)}}
 .offline{background:var(--warn);color:#111;text-align:center;font-weight:700;font-size:13px;padding:6px}
 .login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:420px;margin:0 auto}
-.pin{font-size:34px;text-align:center;letter-spacing:12px}
+.pinbox{display:flex;justify-content:center;gap:14px;margin:18px 0 22px;min-height:22px}
+.pinbox i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mut);display:block;transition:all .15s}
+.pinbox i.on{background:var(--red);border-color:var(--red);transform:scale(1.1)}
+.pinbox.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.pad button{height:64px;border-radius:16px;border:0;background:var(--card2);font-size:26px;font-weight:800;cursor:pointer;touch-action:manipulation;user-select:none}
+.pad button:active{background:var(--line);transform:scale(.97)}
+.pad .k-sec{background:transparent;font-size:15px;color:var(--mut)}
 a.link{color:var(--gold)}
 .hide{display:none!important}
 </style>
@@ -116,7 +124,7 @@ a.link{color:var(--gold)}
 
 <script>
 /* =====================================================
-   ROAD TO 113 · App de Diego (PWA) · v2
+   ROAD TO 113 · App de Diego (PWA) · v2.1
    ===================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzzfsDW4kiJvLETi1RjdwWocj458xcJzrAP7OeJLPxVYaY8NfrLTpHYO5Q_QEFve8E_6w/exec';   // ← único dato que debes cambiar
 
@@ -165,21 +173,50 @@ function vistaLogin() {
     <div class="center"><img src="icons/icon-192.png" width="96" height="96" alt="" style="border-radius:22px"></div>
     <h1 class="disp center" style="font-size:52px;margin-top:14px">ROAD TO <span style="color:var(--red)">113</span></h1>
     <p class="center mut">El campamento de Diego.<br>De 41 a 113. Un round a la vez.</p>
-    <input id="pin" class="inp pin" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••" aria-label="Código de acceso">
-    <div style="height:12px"></div>
-    <button class="btn" id="entrar">Entrar al gimnasio</button>
+    <div class="pinbox" id="pinbox" aria-live="polite" aria-label="Código de acceso"></div>
+    <div class="pad" id="pad">
+      ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}
+      <button type="button" class="k-sec" data-k="del" aria-label="Borrar">⌫ Borrar</button>
+      <button type="button" data-k="0">0</button>
+      <button type="button" class="k-sec" data-k="clr" aria-label="Limpiar">Limpiar</button>
+    </div>
+    <button class="btn" id="entrar" disabled>Entrar al gimnasio</button>
   </div>`;
+  let pin = '', enviando = false;
+  const dibujar = () => {
+    const n = Math.max(4, pin.length);
+    $('#pinbox').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join('');
+    $('#entrar').disabled = pin.length < 4 || enviando;
+  };
+  const tecla = k => {
+    if (enviando) return;
+    if (k === 'del') pin = pin.slice(0, -1);
+    else if (k === 'clr') pin = '';
+    else if (/^\d$/.test(k) && pin.length < 8) pin += k;
+    navigator.vibrate?.(10); dibujar();
+  };
   const go = async () => {
-    const c = $('#pin').value.trim(); if (!c) return;
-    $('#entrar').disabled = true; S.codigo = c;
+    if (pin.length < 4 || enviando) return;
+    enviando = true; dibujar(); $('#entrar').textContent = 'Entrando…'; S.codigo = pin;
     try {
       const r = await api('login');
       Object.assign(S, { rol: r.rol, nombre: r.nombre });
-      localStorage.setItem('r113_codigo', c); localStorage.setItem('r113_rol', r.rol); localStorage.setItem('r113_nombre', r.nombre);
-      location.hash = '#inicio'; ruta();
-    } catch (e) { S.codigo = ''; toast(e.message, true); $('#entrar').disabled = false; }
+      localStorage.setItem('r113_codigo', pin); localStorage.setItem('r113_rol', r.rol); localStorage.setItem('r113_nombre', r.nombre);
+      document.onkeydown = null; location.hash = '#inicio'; ruta();
+    } catch (e) {
+      S.codigo = ''; pin = ''; enviando = false; toast(e.message, true);
+      $('#entrar').textContent = 'Entrar al gimnasio'; dibujar();
+      const pb = $('#pinbox'); pb.classList.remove('shake'); void pb.offsetWidth; pb.classList.add('shake');
+    }
   };
-  $('#entrar').onclick = go; $('#pin').onkeydown = e => e.key === 'Enter' && go(); $('#pin').focus();
+  $('#pad').onclick = e => { const b = e.target.closest('button'); if (b) tecla(b.dataset.k); };
+  $('#entrar').onclick = go;
+  document.onkeydown = e => {               // teclado físico (computadora)
+    if (/^\d$/.test(e.key)) tecla(e.key);
+    else if (e.key === 'Backspace') tecla('del');
+    else if (e.key === 'Enter') go();
+  };
+  dibujar();
 }
 function salir(silencioso) {
   ['r113_codigo','r113_rol','r113_nombre'].forEach(k => localStorage.removeItem(k));
