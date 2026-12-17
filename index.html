@@ -110,6 +110,9 @@ h1,h2,h3{margin:0}
 .pad button:active{background:var(--line);transform:scale(.97)}
 .pad .k-sec{background:transparent;font-size:15px;color:var(--mut)}
 a.link{color:var(--gold)}
+/* v6: coach IA */
+.ia{background:var(--card2);border:1px solid #4a3d0a;border-radius:12px;padding:12px 14px;margin-top:8px}
+.ia ul{margin:4px 0 10px;padding-left:20px}
 /* v3: pasos, video, grabadora, corrección */
 .steps{display:flex;gap:6px;margin:0 0 12px}
 .stp{flex:1;text-align:center;font-size:11px;font-weight:700;color:var(--mut)}
@@ -145,9 +148,11 @@ a.link{color:var(--gold)}
 
 <script>
 /* =====================================================
-   ROAD TO 113 · App de Diego (PWA) · v3
+   ROAD TO 113 · App de Diego (PWA) · v6
    ===================================================== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzzfsDW4kiJvLETi1RjdwWocj458xcJzrAP7OeJLPxVYaY8NfrLTpHYO5Q_QEFve8E_6w/exec';   // ← único dato que debes cambiar
+const API_URL = 'https://script.google.com/macros/s/AKfycbzzfsDW4kiJvLETi1RjdwWocj458xcJzrAP7OeJLPxVYaY8NfrLTpHYO5Q_QEFve8E_6w/exec';   // ← URL de tu Apps Script
+// Las notificaciones se configuran en la pestaña Config del Sheet (firebase_*). Nada que editar aquí.
+let PUSH_CFG = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -277,11 +282,12 @@ async function vistaInicio() {
         : `<div class="card center"><div class="disp" style="font-size:28px">Gimnasio cerrado hoy</div><div class="mut sm">Descansa. Los campeones también recuperan.</div></div>`}
       ${d.notaCoach ? `<div class="card coach"><div class="sm" style="color:var(--gold);font-weight:800">ESQUINA DEL COACH</div><div style="margin-top:4px">${esc(d.notaCoach)}</div></div>` : ''}
       ${d.miFrase ? `<div class="card quote"><div class="sm" style="color:var(--red2);font-weight:800;font-style:normal">MI FRASE</div><div style="margin-top:4px">“${esc(d.miFrase)}”</div><div class="sm mut" style="font-style:normal;margin-top:4px">— Diego</div></div>` : ''}
+      <div id="pushCard" class="card hide"><div class="row between"><div><b>🔔 Activa tus avisos</b><div class="sm mut">Te aviso cuando se abra tu round y si te falta algo.</div></div><button class="btn gold" style="width:auto" id="btnPush">Activar</button></div></div>
       <div id="install" class="card hide"><div class="row between"><div><b>Instala la app</b><div class="sm mut">Tenla como cualquier app en tu celular.</div></div><button class="btn gold" style="width:auto" id="btnInstall">Instalar</button></div></div>
     </div></div></div>`;
     requestAnimationFrame(() => { const f = $('.fill'); f.style.width = f.dataset.w + '%'; });
     $('#out').onclick = () => salir();
-    mostrarInstalar();
+    PUSH_CFG = d.push; mostrarInstalar(); prepararPush();
   } catch (e) { errorVista(e); }
 }
 
@@ -315,7 +321,15 @@ async function vistaRound(fecha) {
     const r = await api('round', fecha || '');
     if (r.descanso) return pintar(`<div class="card center" style="padding:40px 16px"><div style="font-size:54px">🛌</div><div class="disp" style="font-size:34px">Gimnasio cerrado</div><p class="mut">${esc(r.mensaje)}</p><a class="btn ghost" href="#progreso" style="text-decoration:none">Ver mi progreso</a></div>`);
     if (r.bloqueada) return pintar(`<div class="card center" style="padding:40px 16px"><div style="font-size:54px">🔒</div><div class="disp" style="font-size:34px">Round bloqueado</div><p class="mut">${esc(r.tema)}<br>Se libera el ${fechaBonita(r.fecha)} a las 6:00.</p></div>`);
+    if (!Array.isArray(r.revision) || !Array.isArray(r.reactivos) || !r.entrega || !Array.isArray(r.entrega.falta)) {
+      return pintar(`<div class="card center" style="padding:30px 16px"><div style="font-size:44px">🔧</div>
+        <div class="disp" style="font-size:28px">Falta actualizar el servidor</div>
+        <p class="mut">La app es más nueva que el servidor. Avísale a tu coach: tiene que publicar una <b>Nueva versión</b> en Apps Script. Tus respuestas están guardadas.</p>
+        <button class="btn ghost" onclick="ruta()">Reintentar</button></div>`);
+    }
     const e = r.entrega, st = estadosPasos(r), b = borrador(r.fecha);
+    const busca = !r.videoId && r.video ? r.video.replace(/^.*busca:\s*/i, '') : '';
+    const canal = (/(Toxqui|Unibetas)/.exec(r.video || '') || [])[1] || '';
     const activos = PASOS.filter(p => st[p.k] !== 'skip');
     const hechos = activos.filter(p => st[p.k] === 'done').length;
 
@@ -326,6 +340,7 @@ async function vistaRound(fecha) {
         <h2 class="disp" style="font-size:34px;margin-top:10px;line-height:1">${esc(r.tema)}</h2>
         ${r.ventana === 'TARDE' ? `<div class="sm" style="color:var(--warn);margin-top:6px">⏰ Vas tarde: cuenta para aprender, pero no suma a tu racha.</div>` : ''}
         ${r.instrucciones ? `<p class="mut" style="margin:8px 0 0">${esc(r.instrucciones)}</p>` : ''}
+        ${busca ? `<a class="btn ghost" style="text-decoration:none;text-align:center;margin-top:12px" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(busca + ' ' + canal)}">📺 Primero estudia: busca el video de "${esc(busca)}"</a>` : ''}
         ${r.notaCoach ? `<div class="coach card" style="margin:12px 0 0;background:var(--card2)"><div class="sm" style="color:var(--gold);font-weight:800">ESQUINA DEL COACH</div>${esc(r.notaCoach)}</div>` : ''}
       </div>
       <div class="steps" aria-label="Pasos del round">${activos.map((p, i) => `<div class="stp s-${st[p.k]}"><div class="dot">${st[p.k] === 'done' ? '✓' : i + 1}</div><div class="lbl">${p.n}</div></div>`).join('')}</div>
@@ -354,7 +369,7 @@ function tarjetaPaso(p, n, s, r, b) {
   }
 
   if (p.k === 'explica') {
-    if (s === 'done') return `<div class="${cls}">${head}<div class="sm mut">Explicación entregada. Tu coach IA la está revisando.</div></div>`;
+    if (s === 'done') return `<div class="${cls}">${head}${tarjetaFeedback(r.feedbackIA)}</div>`;
     return `<div class="${cls}">${head}
       <div class="quote card" style="background:var(--card2);margin:8px 0 12px;font-style:normal">${esc(r.instruccionExplica)}</div>
       <div class="sm mut" style="margin-bottom:12px">Explícalo como si se lo contaras a tu mamá: sin palabras raras, con un ejemplo. Graba entre <b>1 y 2 minutos</b>.</div>
@@ -414,6 +429,7 @@ function tarjetaPaso(p, n, s, r, b) {
         abiertas.map(q => `<label class="sm" style="font-weight:700;display:block;margin:10px 0 6px">${q.orden}. ${esc(q.enunciado)}</label><textarea data-ab="${q.id}">${esc(b[q.id] || '')}</textarea>`).join('') +
         '<div style="height:10px"></div><button class="btn" id="enviarAb">Entregar mis reglas</button>'}</div>`;
     }
+    if (q.audio && e.tieneAudio && r.feedbackLectura) body += `<div style="margin-bottom:16px">${tarjetaFeedback(r.feedbackLectura)}</div>`;
     if (q.audio) body += `<div style="margin-bottom:16px"><b>🎙️ Audio de lectura</b>
       <div class="sm mut" style="margin:4px 0 10px">Graba con tu celular de <b>${r.minAudio || 3} a 5 minutos</b>: qué leíste o viste, qué entendiste y qué vas a hacer distinto. Luego súbelo aquí.</div>
       ${e.tieneAudio ? '<div style="color:var(--ok);font-weight:700;margin-bottom:10px">✅ Audio entregado</div>' : ''}
@@ -718,11 +734,87 @@ async function vistaProgreso() {
 }
 
 /* ---------- Coach (el panel completo llega en la Fase 3) ---------- */
-function vistaCoach() {
-  $('#app').innerHTML = topbar(`<button class="pill" id="out" style="border:0;cursor:pointer">Salir</button>`) + `<div class="wrap">
-    <div class="card"><div class="disp" style="font-size:32px">Hola, Coach 👊</div><p class="mut">Tu panel completo llega en la Fase 3. Mientras, puedes ver el progreso y los rounds de Diego.</p>
-    <a class="btn" href="#progreso" style="text-decoration:none;text-align:center">Ver progreso de Diego</a></div></div>`;
-  $('#out').onclick = () => salir();
+/* ---------- Retroalimentación del Coach IA ---------- */
+function tarjetaFeedback(fb) {
+  if (!fb) return '<div class="sm mut">Entregado. Tu coach lo va a escuchar. 🎧</div>';
+  if (fb.estado === 'PENDIENTE') return '<div class="sm mut">🎧 Tu coach IA está escuchando tu audio… vuelve en unos minutos.</div>';
+  if (fb.estado !== 'OK') return '<div class="sm mut">Entregado. Tu coach lo va a escuchar personalmente. 🎧</div>';
+  const est = '★'.repeat(fb.claridad_1a5) + '☆'.repeat(5 - fb.claridad_1a5);
+  const li = xs => (xs || []).map(x => `<li>${esc(x)}</li>`).join('');
+  return `<div class="ia">
+    <div class="row between"><b style="color:var(--gold)">🤖 TU COACH IA</b><span title="Claridad" style="color:var(--gold);letter-spacing:2px">${est}</span></div>
+    <p style="margin:8px 0">${esc(fb.mensaje_para_diego)}</p>
+    ${fb.conceptos_correctos && fb.conceptos_correctos.length ? `<div class="sm" style="color:var(--ok);font-weight:800">✅ Lo hiciste bien</div><ul class="sm">${li(fb.conceptos_correctos)}</ul>` : ''}
+    ${fb.errores_de_concepto && fb.errores_de_concepto.length ? `<div class="sm" style="color:var(--warn);font-weight:800">🔧 Para ajustar tu guardia</div><ul class="sm">${fb.errores_de_concepto.map(x => `<li>Dijiste: “${esc(x.dijo)}” → Mejor: ${esc(x.correcto)}</li>`).join('')}</ul>` : ''}
+    ${fb.le_falto_mencionar && fb.le_falto_mencionar.length ? `<div class="sm mut" style="font-weight:800">➕ Te faltó mencionar</div><ul class="sm">${li(fb.le_falto_mencionar)}</ul>` : ''}
+    ${fb.pregunta_para_pensar ? `<div class="pista" style="margin-bottom:0">💭 <b>Piensa:</b> ${esc(fb.pregunta_para_pensar)}</div>` : ''}
+  </div>`;
+}
+
+/* ---------- Notificaciones push (Firebase Cloud Messaging) ---------- */
+const pushListo = () => !!PUSH_CFG && 'Notification' in window && 'serviceWorker' in navigator;
+async function obtenerTokenPush() {
+  const v = '10.12.2';
+  const { initializeApp, getApps } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`);
+  const { getMessaging, getToken } = await import(`https://www.gstatic.com/firebasejs/${v}/firebase-messaging.js`);
+  const app = getApps()[0] || initializeApp(PUSH_CFG.firebase);
+  const reg = await navigator.serviceWorker.ready;
+  return getToken(getMessaging(app), { vapidKey: PUSH_CFG.vapidKey, serviceWorkerRegistration: reg });
+}
+function prepararPush() {
+  const card = $('#pushCard'); if (!card || !pushListo()) return;
+  const hecho = Notification.permission === 'granted' && localStorage.getItem('r113_push');
+  if (Notification.permission === 'denied') { card.classList.remove('hide'); card.innerHTML = '<b>🔕 Avisos bloqueados</b><div class="sm mut">Actívalos en Chrome: ⋮ → Configuración → Notificaciones → permite este sitio.</div>'; return; }
+  if (!hecho) { card.classList.remove('hide'); $('#btnPush').onclick = activarPush; return; }
+  // Refresca el token una vez al día (puede cambiar)
+  if (Date.now() - (+localStorage.getItem('r113_push') || 0) > 864e5) obtenerTokenPush().then(t => t && api('push', t)).then(() => localStorage.setItem('r113_push', Date.now())).catch(() => {});
+}
+async function activarPush() {
+  const b = $('#btnPush'); b.disabled = true; b.textContent = '…';
+  try {
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Necesito tu permiso para avisarte.');
+    const token = await obtenerTokenPush();
+    if (!token) throw new Error('No se pudo registrar este celular.');
+    await api('push', token); localStorage.setItem('r113_push', Date.now());
+    $('#pushCard').classList.add('hide'); toast('🔔 ¡Avisos activados!');
+  } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Activar'; }
+}
+
+/* ---------- Panel del coach (las dos metas) ---------- */
+async function vistaCoach() {
+  loading();
+  try {
+    const d = await api('inicio'), c = d.coach;
+    const pct = v => Math.max(0, Math.min(100, v));
+    const h = c.hoy;
+    $('#app').innerHTML = topbar(`<button class="pill" id="out" style="border:0;cursor:pointer">Salir</button>`) + `<div class="wrap"><div class="grid2"><div>
+      <div class="card hero"><div class="mut sm">Hola, Coach 👊 · Así va ${esc(d.nombre)}</div>
+        <div class="stats" style="margin-top:10px">
+          <div class="stat"><div class="sm mut">IPN · ESCOM</div><div class="disp n">${c.ipn.dias}</div><div class="sm mut">días · meta ${c.ipn.metaPct}%</div></div>
+          <div class="stat"><div class="sm mut">UNAM · CC</div><div class="disp n">${c.unam.dias}</div><div class="sm mut">días · meta ${c.unam.metaPct}%</div></div>
+        </div>
+        <div class="bar" style="margin:34px 0 30px">
+          <div class="fill" style="width:${pct(c.actualPct)}%"></div>
+          <div class="mk" style="left:${pct(c.basePct)}%;color:var(--mut)">INICIO ${c.basePct}%</div>
+          <div class="mk" style="left:${pct(c.ipn.metaPct)}%;color:var(--ok)">IPN ${c.ipn.metaPct}%</div>
+          <div class="mk" style="left:${pct(c.unam.metaPct)}%;color:var(--gold)">UNAM ${c.unam.metaPct}%</div>
+          <div class="mk b" style="left:${pct(c.actualPct)}%">HOY ${c.actualPct}%</div>
+        </div>
+        <div class="stats"><div class="stat"><div class="sm mut">Racha</div><div class="disp n">${d.racha} 🔥</div></div>
+          <div class="stat"><div class="sm mut">Cinturón</div><div style="margin:8px 0 6px"><span class="belt" style="background:${BELT[d.cinturon]}"></span></div><div class="sm"><b>${esc(d.cinturon)}</b> · ${d.completos}/${d.totalPlan}</div></div></div>
+      </div></div><div>
+      <div class="card"><h3 class="disp" style="font-size:26px">Hoy</h3>
+        ${h ? `<div style="font-weight:700;margin:4px 0">${esc(h.tema)}</div>
+          <div class="sm">Estado: <b>${ESTADO_TXT[h.estado] || h.estado}</b>${h.total ? ` · Aciertos <b>${h.aciertos}/${h.total}</b> · Corregidos ${esc(h.corregidos || '—')}` : ''}</div>
+          ${h.falta.length ? `<div class="sm" style="color:var(--warn);margin-top:6px">Le falta: ${esc(h.falta.join(', '))}</div>` : '<div class="sm" style="color:var(--ok);margin-top:6px">✅ Round completo</div>'}
+          ${h.explica && h.explica.estado === 'OK' ? `<div style="margin-top:10px">${tarjetaFeedback(h.explica)}</div>` : ''}`
+          : '<div class="mut">Hoy no hay round.</div>'}
+      </div>
+      <div id="pushCard" class="card hide"><div class="row between"><div><b>🔔 Avisos para ti</b><div class="sm mut">Recibe en tu celular cuando Diego entregue o se atrase.</div></div><button class="btn gold" style="width:auto" id="btnPush">Activar</button></div></div>
+      <a class="btn" href="#progreso" style="text-decoration:none;text-align:center">Ver el progreso de Diego</a>
+    </div></div></div>`;
+    PUSH_CFG = d.push; $('#out').onclick = () => salir(); prepararPush();
+  } catch (e) { errorVista(e); }
 }
 
 function errorVista(e) {
